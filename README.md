@@ -135,6 +135,23 @@ class MyAC(Autocomplete):
     minimum_search_length = 2
 ```
 
+### `show_results_on_empty_search`
+
+Set this to `True` to show suggestions when the dropdown opens with an empty
+input or the user clears the search. The default is `False`.
+
+```python
+class MyAC(Autocomplete):
+    show_results_on_empty_search = True
+    minimum_search_length = 3
+    max_results = 10
+```
+
+With these settings, an empty input shows up to 10 suggestions. Typing one or
+two characters shows “Type at least 3 characters”. Filtering starts at three
+characters. If you implement `search_items`, return suggestions for an empty
+search string.
+
 ### `max_results`
 
 This library does not yet support pagination, but it will efficiently limit results and tell the user there how many results are missing.

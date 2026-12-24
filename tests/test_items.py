@@ -3,6 +3,8 @@ import json
 from django.http import HttpRequest, QueryDict
 from django.urls import reverse
 
+import pytest
+
 from autocomplete.core import Autocomplete, register
 from autocomplete.views import replace_or_toggle, toggle_set
 
@@ -266,7 +268,12 @@ def test_no_results(client):
     assert "NO RESULTS" in items[0].get_text()
 
 
-def test_query_too_short(client):
+@pytest.mark.parametrize(
+    "search",
+    ["", "A", "Al"],
+    ids=["empty", "one_character", "two_characters"],
+)
+def test_query_too_short(client, search):
     base_url = reverse("autocomplete:items", kwargs={"ac_name": "PersonAC"})
 
     qs_dict = QueryDict(mutable=True)
@@ -274,7 +281,7 @@ def test_query_too_short(client):
         {
             "field_name": "myfield_name",
             "component_prefix": "component_name",
-            "search": "s",
+            "search": search,
             "placeholder": "my placeholder",
             "required": True,
             "disabled": True,
@@ -290,9 +297,42 @@ def test_query_too_short(client):
     listbox = soup.select_one("div[role='listbox']")
     results = listbox.select("a")
     assert len(results) == 0
+
     items = listbox.select("span.item")
     assert len(items) == 1
     assert "Type at least 3 characters" in items[0].get_text()
+
+
+def test_show_results_on_empty_search(client):
+    @register
+    class SuggestedPersonAC(PersonAC):
+        show_results_on_empty_search = True
+        minimum_search_length = 3
+        max_results = 2
+
+    for name in ("Alice", "Anna", "Bob"):
+        PersonFactory(name=name)
+
+    url = reverse(
+        "autocomplete:items", kwargs={"ac_name": "SuggestedPersonAC"}
+    )
+
+    def dropdown(search):
+        response = client.get(url, {"field_name": "person", "search": search})
+        return get_soup(response).select_one("[role='listbox']")
+
+    empty = dropdown("")
+    assert len(empty.select("[role='option']")) == 2
+    assert "Showing 2 of 3 items" in empty.get_text()
+    assert "Type at least" not in empty.get_text()
+
+    for search in ("A", "Al"):
+        short = dropdown(search)
+        assert not short.select("[role='option']")
+        assert "Type at least 3 characters" in short.get_text()
+
+    matches = dropdown("Ali").select("[role='option']")
+    assert [item.get_text(strip=True) for item in matches] == ["Alice"]
 
 
 def test_toggle_set():
