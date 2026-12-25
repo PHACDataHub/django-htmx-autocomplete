@@ -199,8 +199,13 @@ class ItemsView(AutocompleteBaseView):
         else:
             selected_items = []
 
+        show_results_on_empty = (
+            self.ac_class.show_results_on_empty_search and not search_query
+        )
+
         query_too_short = (
-            len(search_query) < self.ac_class.minimum_search_length
+            not show_results_on_empty
+            and len(search_query) < self.ac_class.minimum_search_length
         )
 
         if query_too_short:

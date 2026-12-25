@@ -17,6 +17,7 @@ AC_CLASS_CONFIGURABLE_VALUES = {
     "no_result_text",
     "narrow_search_text",
     "minimum_search_length",
+    "show_results_on_empty_search",
     "max_results",
     "component_prefix",
     "placeholder",
@@ -50,6 +51,7 @@ class Autocomplete:
     )
     type_at_least_n_characters = _("Type at least %(n)s characters")
     minimum_search_length = 3
+    show_results_on_empty_search = False
     max_results = 100
     component_prefix = ""
 
