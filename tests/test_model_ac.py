@@ -28,7 +28,7 @@ def test_model_ac_search():
     p3 = PersonFactory(name="John3")
     p4 = PersonFactory(name="Jones")
 
-    results = PersonModelAC.search_items("Joh", ContextArg(None, None))
+    results = PersonModelAC.search_items("Joh", ContextArg(None, None), [])
 
     assert len(results) == 3
     assert list(results) == [
@@ -55,7 +55,7 @@ def test_model_ac_search_max_results(django_assert_max_num_queries):
     p4 = PersonFactory(name="Jones")
 
     with django_assert_max_num_queries(1):
-        results = PersonModelAC.search_items("Joh", ContextArg(None, None))
+        results = PersonModelAC.search_items("Joh", ContextArg(None, None), [])
     # should still contain 3 results, the view is responsible for truncating
     assert len(results) == 3
 
@@ -71,5 +71,5 @@ def test_num_queries(django_assert_max_num_queries):
     p4 = PersonFactory(name="Jones")
 
     with django_assert_max_num_queries(1):
-        results = PersonModelAC.search_items("Joh", ContextArg(None, None))
+        results = PersonModelAC.search_items("Joh", ContextArg(None, None), [])
         mapped_results = PersonModelAC.map_search_results(results, [])

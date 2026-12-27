@@ -43,14 +43,12 @@ class ModelAutocomplete(Autocomplete):
         return queryset
 
     @classmethod
-    def search_items(cls, search, context):
+    def search_items(cls, search, context, search_keys):
         filtered_queryset = cls.get_query_filtered_queryset(search, context)
-
-        items = QuerysetMappedIterable(
-            queryset=filtered_queryset,
+        return QuerysetMappedIterable(
+            queryset=filtered_queryset.exclude(id__in=search_keys),
             label_for_record=cls.get_label_for_record,
         )
-        return items
 
     @classmethod
     def get_items_from_keys(cls, keys, context):

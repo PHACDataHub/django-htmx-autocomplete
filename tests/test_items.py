@@ -1,4 +1,5 @@
 import json
+from unittest import mock
 
 from django.http import HttpRequest, QueryDict
 from django.urls import reverse
@@ -78,8 +79,10 @@ def test_items_response_multi(client):
         # registry is not cleared between tests, must use unique names
 
         @classmethod
-        def search_items(cls, search, context):
-            qs = Person.objects.filter(name__icontains=search)
+        def search_items(cls, search, context, search_keys):
+            qs = Person.objects.filter(name__icontains=search).exclude(
+                id__in=search_keys
+            )
 
             return [{"key": person.id, "label": person.name} for person in qs]
 
@@ -353,3 +356,72 @@ def test_replace_or_toggle():
     assert replace_or_toggle({1}, "1") == set()
     assert replace_or_toggle({"1"}, 1) == set()
     assert replace_or_toggle({1}, 2) == {2}
+
+
+def test_large_querysets(client):
+    @register
+    class FooPersonAC(PersonAC):
+        max_results = 3
+
+    Person.objects.bulk_create([Person(name=f"person{i}") for i in range(10)])
+    url = reverse(
+        "autocomplete:items", kwargs={"ac_name": FooPersonAC.__name__}
+    )
+
+    with mock.patch.object(
+        FooPersonAC,
+        "get_label_for_record",
+        wraps=FooPersonAC.get_label_for_record,
+    ) as get_label_mock:
+        response = client.get(
+            url, {"field_name": "person", "search": "person"}
+        )
+        assert get_label_mock.call_count == 3
+
+    listbox = get_soup(response).select_one("[role='listbox']")
+    matches = listbox.select("[role='option']")
+
+    expected_persons = [f"person{i}" for i in range(3)]
+    assert [item.get_text(strip=True) for item in matches] == expected_persons
+    assert "Showing 3 of 10 items" in listbox.get_text()
+
+
+def test_selected_items_shown_before_limited_search_results(client):
+    @register
+    class SelectedPersonAC(PersonAC):
+        max_results = 2
+
+        @classmethod
+        def get_queryset(cls):
+            return super().get_queryset().order_by("id")
+
+    matching = PersonFactory(name="Alice")
+    # even though "Bob" does not match, it is selected and is expected in the results
+    non_matching = PersonFactory(name="Bob")
+    for name in ("Alina", "Alison", "Alicia"):
+        PersonFactory(name=name)
+
+    url = reverse("autocomplete:items", kwargs={"ac_name": "SelectedPersonAC"})
+    response = client.get(
+        url,
+        {
+            "field_name": "person",
+            "person": [matching.pk, non_matching.pk],
+            "multiselect": True,
+            "search": "Ali",
+        },
+    )
+
+    listbox = get_soup(response).select_one("[role='listbox']")
+    options = listbox.select("[role='option']")
+    actual_persons = [
+        (item.get_text(strip=True), item["aria-selected"]) for item in options
+    ]
+    expected_persons = [
+        ("Alice", "true"),
+        ("Bob", "true"),
+        ("Alina", "false"),
+        ("Alison", "false"),
+    ]
+    assert actual_persons == expected_persons
+    assert "Showing 4 of 5 items" in listbox.get_text()

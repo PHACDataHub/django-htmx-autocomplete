@@ -218,7 +218,9 @@ This is a common enough use case that we've added a setting shortcut. Add `AUTOC
 
 The model autocomplete is a subclass of the more generic `autocomplete.Autocomplete` class. You can use this class to create an autocomplete that does not rely on a model. There are two important methods to provide,
 
-1. `search_items(cls, search, context)`
+1. `search_items(cls, search, context, search_keys)`
+   - `search_keys` is a list of already selected keys. It is empty when nothing is selected.
+   - Exclude these keys from the results, for example with `qs.exclude(id__in=search_keys)`. This is needed to efficiently limit the shown results to `max_results`.
    - Must return an iterable of `{ key: string, label: string }` dictionaries. This iterable must allow slicing and len() to be called on it.
 2. `get_items_from_keys(cls, keys, context)`
    - Must return a list of `{ key: string, label: string }` dictionaries. This list must be the same length as the input keys list.
