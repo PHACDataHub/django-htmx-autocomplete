@@ -79,10 +79,8 @@ def test_items_response_multi(client):
         # registry is not cleared between tests, must use unique names
 
         @classmethod
-        def search_items(cls, search, context, search_keys):
-            qs = Person.objects.filter(name__icontains=search).exclude(
-                id__in=search_keys
-            )
+        def search_items(cls, search, context):
+            qs = Person.objects.filter(name__icontains=search)
 
             return [{"key": person.id, "label": person.name} for person in qs]
 
@@ -402,15 +400,21 @@ def test_selected_items_shown_before_limited_search_results(client):
         PersonFactory(name=name)
 
     url = reverse("autocomplete:items", kwargs={"ac_name": "SelectedPersonAC"})
-    response = client.get(
-        url,
-        {
-            "field_name": "person",
-            "person": [matching.pk, non_matching.pk],
-            "multiselect": True,
-            "search": "Ali",
-        },
-    )
+    with mock.patch.object(
+        SelectedPersonAC,
+        "get_label_for_record",
+        wraps=SelectedPersonAC.get_label_for_record,
+    ) as get_label_mock:
+        response = client.get(
+            url,
+            {
+                "field_name": "person",
+                "person": [matching.pk, non_matching.pk],
+                "multiselect": True,
+                "search": "Ali",
+            },
+        )
+        assert get_label_mock.call_count == 4
 
     listbox = get_soup(response).select_one("[role='listbox']")
     options = listbox.select("[role='option']")

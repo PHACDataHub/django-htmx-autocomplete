@@ -13,10 +13,8 @@ from .utils_for_test import get_soup
 class PersonAC3(Autocomplete):
 
     @classmethod
-    def search_items(cls, search, context, search_keys):
-        qs = Person.objects.filter(name__icontains=search).exclude(
-            id__in=search_keys
-        )
+    def search_items(cls, search, context):
+        qs = Person.objects.filter(name__icontains=search)
 
         return [{"key": person.id, "label": person.name} for person in qs]
 

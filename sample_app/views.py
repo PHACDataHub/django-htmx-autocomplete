@@ -18,10 +18,8 @@ from .models import Person, Team
 @register
 class PersonAutocomplete(Autocomplete):
     @classmethod
-    def search_items(cls, search, context, search_keys):
-        qs = Person.objects.filter(name__icontains=search).exclude(
-            id__in=search_keys
-        )
+    def search_items(cls, search, context):
+        qs = Person.objects.filter(name__icontains=search)
 
         return [{"key": person.id, "label": person.name} for person in qs]
 
@@ -88,10 +86,8 @@ class CustomPersonAutocomplete2(PersonAutocomplete):
         }
 
     @classmethod
-    def search_items(cls, search, context, search_keys):
-        qs = Person.objects.filter(name__icontains=search).exclude(
-            id__in=search_keys
-        )
+    def search_items(cls, search, context):
+        qs = Person.objects.filter(name__icontains=search)
 
         related_team_lead = context.client_kwargs.get(
             "related_team_lead", None
@@ -303,8 +299,8 @@ class AutocompleteDistinctSearchById(ModelAutocomplete):
     minimum_search_length = 1
 
     @classmethod
-    def search_items(cls, search, context, search_keys):
-        all_ppl = Person.objects.exclude(id__in=search_keys)
+    def search_items(cls, search, context):
+        all_ppl = Person.objects.all()
         matches = [p for p in all_ppl if search in str(p.id)]
         return [
             {"label": cls.get_label_for_record(p), "key": p.id}
