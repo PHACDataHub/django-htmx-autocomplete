@@ -220,6 +220,7 @@ The model autocomplete is a subclass of the more generic `autocomplete.Autocompl
 
 1. `search_items(cls, search, context)`
    - Must return an iterable of `{ key: string, label: string }` dictionaries. This iterable must allow slicing and len() to be called on it.
+   - The iterable can optionally implement `exclude_keys(keys)` to return a sliceable, countable result with the given selected keys removed. `QuerysetMappedIterable` uses this to filter before loading records.
 2. `get_items_from_keys(cls, keys, context)`
    - Must return a list of `{ key: string, label: string }` dictionaries. This list must be the same length as the input keys list.
    - This is used to render existing items in the autocomplete widget.
