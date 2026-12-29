@@ -233,14 +233,10 @@ class ItemsView(AutocompleteBaseView):
             search_results = list(search_results)
 
         total_results = len(selected_items) + len(search_results)
-        cutoff = self.ac_class.max_results + len(selected_keys)
-        if total_results > cutoff and cutoff >= len(selected_items):
-            search_limit = cutoff - len(selected_items)
-            all_items = [*selected_items, *search_results[:search_limit]]
-        else:
-            all_items = [*selected_items, *search_results]
-            if total_results > cutoff:
-                all_items = all_items[:cutoff]
+        all_items = [
+            *selected_items,
+            *search_results[: self.ac_class.max_results],
+        ]
 
         mapped_items = self.ac_class.map_search_results(
             all_items, selected_keys
