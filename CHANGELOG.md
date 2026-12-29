@@ -1,9 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- **Breaking change** — Custom `search_items(cls, search, context, search_keys)` implementations must now accept a fourth parameter and exclude the selected keys it contains. `ModelAutocomplete` handles this automatically.
-
 ## [1.0.5](https://github.com/PHACDataHub/django-htmx-autocomplete/compare/v1.0.4...v1.0.5) (2024-11-27)
 
 ### Bug Fixes

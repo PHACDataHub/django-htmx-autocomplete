@@ -1,7 +1,9 @@
 import json
 from unittest import mock
 
+from django.db import connection
 from django.http import HttpRequest, QueryDict
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 import pytest
@@ -79,10 +81,8 @@ def test_items_response_multi(client):
         # registry is not cleared between tests, must use unique names
 
         @classmethod
-        def search_items(cls, search, context, search_keys):
-            qs = Person.objects.filter(name__icontains=search).exclude(
-                id__in=search_keys
-            )
+        def search_items(cls, search, context):
+            qs = Person.objects.filter(name__icontains=search)
 
             return [{"key": person.id, "label": person.name} for person in qs]
 
@@ -368,15 +368,32 @@ def test_large_querysets(client):
         "autocomplete:items", kwargs={"ac_name": FooPersonAC.__name__}
     )
 
-    with mock.patch.object(
-        FooPersonAC,
-        "get_label_for_record",
-        wraps=FooPersonAC.get_label_for_record,
-    ) as get_label_mock:
+    with (
+        CaptureQueriesContext(connection) as queries,
+        mock.patch.object(
+            FooPersonAC,
+            "get_label_for_record",
+            wraps=FooPersonAC.get_label_for_record,
+        ) as get_label_mock,
+    ):
         response = client.get(
             url, {"field_name": "person", "search": "person"}
         )
         assert get_label_mock.call_count == 3
+
+    person_table = connection.ops.quote_name(Person._meta.db_table).upper()
+    person_queries = [
+        query["sql"].upper()
+        for query in queries.captured_queries
+        if f"FROM {person_table}" in query["sql"].upper()
+    ]
+    count_queries = [
+        sql for sql in person_queries if sql.startswith("SELECT COUNT(")
+    ]
+    row_queries = [sql for sql in person_queries if sql not in count_queries]
+    assert len(count_queries) == 1
+    assert len(row_queries) == 1
+    assert row_queries[0].endswith(f"LIMIT {FooPersonAC.max_results}")
 
     listbox = get_soup(response).select_one("[role='listbox']")
     matches = listbox.select("[role='option']")
@@ -402,15 +419,21 @@ def test_selected_items_shown_before_limited_search_results(client):
         PersonFactory(name=name)
 
     url = reverse("autocomplete:items", kwargs={"ac_name": "SelectedPersonAC"})
-    response = client.get(
-        url,
-        {
-            "field_name": "person",
-            "person": [matching.pk, non_matching.pk],
-            "multiselect": True,
-            "search": "Ali",
-        },
-    )
+    with mock.patch.object(
+        SelectedPersonAC,
+        "get_label_for_record",
+        wraps=SelectedPersonAC.get_label_for_record,
+    ) as get_label_mock:
+        response = client.get(
+            url,
+            {
+                "field_name": "person",
+                "person": [matching.pk, non_matching.pk],
+                "multiselect": True,
+                "search": "Ali",
+            },
+        )
+        assert get_label_mock.call_count == 4
 
     listbox = get_soup(response).select_one("[role='listbox']")
     options = listbox.select("[role='option']")

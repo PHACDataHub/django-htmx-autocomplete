@@ -1,4 +1,5 @@
 import operator
+from copy import copy
 from functools import reduce
 
 from django.db.models import Q
@@ -43,12 +44,14 @@ class ModelAutocomplete(Autocomplete):
         return queryset
 
     @classmethod
-    def search_items(cls, search, context, search_keys):
+    def search_items(cls, search, context):
         filtered_queryset = cls.get_query_filtered_queryset(search, context)
-        return QuerysetMappedIterable(
-            queryset=filtered_queryset.exclude(id__in=search_keys),
+
+        items = QuerysetMappedIterable(
+            queryset=filtered_queryset,
             label_for_record=cls.get_label_for_record,
         )
+        return items
 
     @classmethod
     def get_items_from_keys(cls, keys, context):
@@ -74,6 +77,11 @@ class QuerysetMappedIterable:
     def __init__(self, queryset, label_for_record):
         self.queryset = queryset
         self.label_for_record = label_for_record
+
+    def exclude_keys(self, keys):
+        filtered = copy(self)
+        filtered.queryset = self.queryset.exclude(id__in=keys)
+        return filtered
 
     def __iter__(self, *args, **kwargs):
         return (self.map_record(r) for r in self.queryset)

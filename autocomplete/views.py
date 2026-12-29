@@ -212,8 +212,25 @@ class ItemsView(AutocompleteBaseView):
             search_results = []
         else:
             search_results = self.ac_class.search_items(
-                search_query, context_obj, selected_keys
+                search_query, context_obj
             )
+
+        if selected_keys:
+            exclude_keys = getattr(search_results, "exclude_keys", None)
+            if callable(exclude_keys):
+                search_results = exclude_keys(selected_keys)
+            else:
+                selected_key_set = set(selected_keys)
+                search_results = [
+                    item
+                    for item in search_results
+                    if str(item["key"]) not in selected_key_set
+                ]
+        elif not (
+            hasattr(search_results, "__len__")
+            and hasattr(search_results, "__getitem__")
+        ):
+            search_results = list(search_results)
 
         total_results = len(selected_items) + len(search_results)
         all_items = [
