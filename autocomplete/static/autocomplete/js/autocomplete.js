@@ -2,7 +2,7 @@
 function phac_aspc_autocomplete_trigger_change(container_id) {
     setTimeout(() => {
         const container = document.getElementById(container_id);
-        const el = container.querySelector('[data-autocomplete-input]');
+        const el = container.querySelector('.textinput');
         el.dispatchEvent(new Event('change', { bubbles: true }));
     }, 0)
 }
@@ -13,13 +13,13 @@ function phac_aspc_autocomplete_clear_focus(container, activate_ring) {
         el.classList.remove('hasFocus');
     }
 
-    const el = container.querySelector('[data-autocomplete-input]');
+    const el = container.querySelector('.textinput');
     el.removeAttribute('aria-activedescendant');
 
     if (activate_ring) {
         container.closest('.phac_aspc_form_autocomplete_focus_ring')
             .classList.add('active');
-        container.querySelector('[data-autocomplete-input]').focus();
+        container.querySelector('.textinput').focus();
     } else {
         container.closest('.phac_aspc_form_autocomplete_focus_ring')
             .classList.remove('active');
@@ -28,7 +28,7 @@ function phac_aspc_autocomplete_clear_focus(container, activate_ring) {
 //private DONE
 function phac_aspc_autocomplete_hide_results(container) {
     const results = container.querySelector('.results');
-    const el = container.querySelector('[data-autocomplete-input]');
+    const el = container.querySelector('.textinput');
     el.setAttribute('aria-expanded', false);
     results.classList.remove('show');
 }
@@ -90,7 +90,7 @@ function phac_aspc_autocomplete_blur_handler(event, name, sync = false, item = f
             live.innerHTML = '';
 
             // Change the min-width of the text input back to the (small) default
-            parent.querySelector('[data-autocomplete-input]')
+            parent.querySelector('.textinput')
                 .parentElement.classList.remove('ac-active');
 
             // Ensure no elements remain 'focused', and set focus to input
@@ -130,7 +130,7 @@ function phac_aspc_autocomplete_set_initial_value(container, reset = false) {
     // stores current value of text input in variable
     // to enable restoring this value if a new value is not selected
     const id = container.getAttribute('id');
-    const el = container.querySelector('[data-autocomplete-input]');
+    const el = container.querySelector('.textinput');
     if (reset) {
         phac_aspc_autocomplete_initial_value[id] = undefined;
         return;
@@ -151,7 +151,7 @@ function phac_aspc_autocomplete_click_handler(event) {
     const id = container.getAttribute('id');
     const results = container.querySelector('.results');
     const open = results && results.classList.contains('show');
-    const text_box = container.querySelector('[data-autocomplete-input]');
+    const text_box = container.querySelector('.textinput');
 
     phac_aspc_autocomplete_set_initial_value(container);
     phac_aspc_autocomplete_clear_focus(container, true);
@@ -242,7 +242,7 @@ function phac_aspc_autocomplete_keydown_handler(event) {
     }
     const switchFocus = (element, container) => {
         phac_aspc_autocomplete_clear_focus(container);
-        const el = container.querySelector('[data-autocomplete-input]');
+        const el = container.querySelector('.textinput');
         el.setAttribute('aria-activedescendant', element.getAttribute('id'));
         element.classList.add('hasFocus');
         element.scrollIntoView({ block: 'nearest' })
@@ -466,7 +466,7 @@ class PhacAutocomplete {
         // in case consumer code is listening
         setTimeout(() => {
             const container = document.getElementById(containerId);
-            const el = container.querySelector('[data-autocomplete-input]');
+            const el = container.querySelector('.textinput');
             el.dispatchEvent(new Event('change', { bubbles: true }));
         }, 0)
     }
