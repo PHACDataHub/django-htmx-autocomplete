@@ -1000,7 +1000,7 @@ class PhacAutocomplete {
                 continue;
             }
 
-            if(name === 'class'){
+            if(name.toLowerCase() === 'class'){
                 const classNames = Array.isArray(value)
                     ? value
                     : String(value).split(/\s+/);
@@ -1011,11 +1011,6 @@ class PhacAutocomplete {
                 }
                 continue;
             }
-
-            // TODO: why skip existing ones?
-            //if(input.hasAttribute(name)){
-            //    continue;
-            //}
 
             const attrValue = Array.isArray(value) || (typeof value === 'object' && value !== null)
                 ? JSON.stringify(value)
@@ -1093,7 +1088,6 @@ function initializeGlobalAutocompleteListeners(){
             if(!isEnabledAcRoot(ac_root)){
                 return;
             }
-            // PhacAutocomplete.syncInputAttrsWithin(ac_root);
             const componentId = ac_root.getAttribute('data-autocomplete-componentId');
             const toggleurl = ac_root.getAttribute('data-autocomplete-toggleurl');
 
@@ -1122,7 +1116,6 @@ function initializeGlobalAutocompleteListeners(){
                     if(instance){
                         // instance.storeExistingValue();
                         instance.resetExistingValue();
-                        //instance.applyInputAttrsFromTemplate();
                     }
                     //phac_aspc_autocomplete_set_initial_value(document.querySelector(`#${componentId}__container`), true);
                     const input = instance.getInput()
@@ -1150,16 +1143,20 @@ function initializeGlobalAutocompleteListeners(){
         }
     });
 
-    function syncAttributesIfInput(evt){
-        const element = evt.detail.elt;
-        if(element.hasAttribute("data-autocomplete-input") || element.querySelector("[data-autocomplete-input]")){
-            const instance = PhacAutocomplete.getInstanceForElement(element);
-            if(instance){
+    document.body.addEventListener('htmx:afterSwap', (event) => {
+        const element = event.detail.elt;
+        PhacAutocomplete.syncInputAttrsWithin(element);
+
+        // An input or its wrapper can be swapped inside an existing widget.
+        const root = element.closest('[data-autocomplete-root]');
+        if(root && root !== element){
+            const instance = PhacAutocomplete.getInstanceForElement(root);
+            const input = instance?.getInput();
+            if(input && element.contains(input)){
                 instance.applyInputAttrsFromTemplate();
             }
         }
-    }
-    document.body.addEventListener('htmx:afterSwap', syncAttributesIfInput);
+    });
 
     setTimeout(() => {
         //initial rendering doesn't include custom input attributes
@@ -1170,6 +1167,3 @@ function initializeGlobalAutocompleteListeners(){
 }
 
 initializeGlobalAutocompleteListeners();
-
-
-    
