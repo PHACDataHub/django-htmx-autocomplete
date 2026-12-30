@@ -18,6 +18,7 @@ AC_CLASS_CONFIGURABLE_VALUES = {
     "no_result_text",
     "narrow_search_text",
     "minimum_search_length",
+    "show_results_on_empty_search",
     "max_results",
     "component_prefix",
     "placeholder",
@@ -33,7 +34,7 @@ def register(ac_class: type, route_name: str = None):
 
     if route_name in _ac_registry:
         raise ValueError(
-            f"Autocomplete with name '{name}' is already registered."
+            f"Autocomplete with name '{route_name}' is already registered."
         )
 
     ac_class.route_name = route_name
@@ -51,6 +52,7 @@ class Autocomplete:
     )
     type_at_least_n_characters = _("Type at least %(n)s characters")
     minimum_search_length = 3
+    show_results_on_empty_search = False
     max_results = 100
     component_prefix = ""
     input_attrs = {}

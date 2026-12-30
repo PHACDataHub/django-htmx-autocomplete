@@ -1,4 +1,5 @@
 import operator
+from copy import copy
 from functools import reduce
 
 from django.db.models import Q
@@ -76,6 +77,11 @@ class QuerysetMappedIterable:
     def __init__(self, queryset, label_for_record):
         self.queryset = queryset
         self.label_for_record = label_for_record
+
+    def exclude_keys(self, keys):
+        filtered = copy(self)
+        filtered.queryset = self.queryset.exclude(id__in=keys)
+        return filtered
 
     def __iter__(self, *args, **kwargs):
         return (self.map_record(r) for r in self.queryset)

@@ -1,7 +1,12 @@
 import json
+from unittest import mock
 
+from django.db import connection
 from django.http import HttpRequest, QueryDict
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+
+import pytest
 
 from autocomplete.core import Autocomplete, register
 from autocomplete.views import replace_or_toggle, toggle_set
@@ -266,7 +271,12 @@ def test_no_results(client):
     assert "NO RESULTS" in items[0].get_text()
 
 
-def test_query_too_short(client):
+@pytest.mark.parametrize(
+    "search",
+    ["", "A", "Al"],
+    ids=["empty", "one_character", "two_characters"],
+)
+def test_query_too_short(client, search):
     base_url = reverse("autocomplete:items", kwargs={"ac_name": "PersonAC"})
 
     qs_dict = QueryDict(mutable=True)
@@ -274,7 +284,7 @@ def test_query_too_short(client):
         {
             "field_name": "myfield_name",
             "component_prefix": "component_name",
-            "search": "s",
+            "search": search,
             "placeholder": "my placeholder",
             "required": True,
             "disabled": True,
@@ -290,9 +300,42 @@ def test_query_too_short(client):
     listbox = soup.select_one("div[role='listbox']")
     results = listbox.select("a")
     assert len(results) == 0
+
     items = listbox.select("span.item")
     assert len(items) == 1
     assert "Type at least 3 characters" in items[0].get_text()
+
+
+def test_show_results_on_empty_search(client):
+    @register
+    class SuggestedPersonAC(PersonAC):
+        show_results_on_empty_search = True
+        minimum_search_length = 3
+        max_results = 2
+
+    for name in ("Alice", "Anna", "Bob"):
+        PersonFactory(name=name)
+
+    url = reverse(
+        "autocomplete:items", kwargs={"ac_name": "SuggestedPersonAC"}
+    )
+
+    def dropdown(search):
+        response = client.get(url, {"field_name": "person", "search": search})
+        return get_soup(response).select_one("[role='listbox']")
+
+    empty = dropdown("")
+    assert len(empty.select("[role='option']")) == 2
+    assert "Showing 2 of 3 items" in empty.get_text()
+    assert "Type at least" not in empty.get_text()
+
+    for search in ("A", "Al"):
+        short = dropdown(search)
+        assert not short.select("[role='option']")
+        assert "Type at least 3 characters" in short.get_text()
+
+    matches = dropdown("Ali").select("[role='option']")
+    assert [item.get_text(strip=True) for item in matches] == ["Alice"]
 
 
 def test_toggle_set():
@@ -313,3 +356,95 @@ def test_replace_or_toggle():
     assert replace_or_toggle({1}, "1") == set()
     assert replace_or_toggle({"1"}, 1) == set()
     assert replace_or_toggle({1}, 2) == {2}
+
+
+def test_large_querysets(client):
+    @register
+    class FooPersonAC(PersonAC):
+        max_results = 3
+
+    Person.objects.bulk_create([Person(name=f"person{i}") for i in range(10)])
+    url = reverse(
+        "autocomplete:items", kwargs={"ac_name": FooPersonAC.__name__}
+    )
+
+    with (
+        CaptureQueriesContext(connection) as queries,
+        mock.patch.object(
+            FooPersonAC,
+            "get_label_for_record",
+            wraps=FooPersonAC.get_label_for_record,
+        ) as get_label_mock,
+    ):
+        response = client.get(
+            url, {"field_name": "person", "search": "person"}
+        )
+        assert get_label_mock.call_count == 3
+
+    person_table = connection.ops.quote_name(Person._meta.db_table).upper()
+    person_queries = [
+        query["sql"].upper()
+        for query in queries.captured_queries
+        if f"FROM {person_table}" in query["sql"].upper()
+    ]
+    count_queries = [
+        sql for sql in person_queries if sql.startswith("SELECT COUNT(")
+    ]
+    row_queries = [sql for sql in person_queries if sql not in count_queries]
+    assert len(count_queries) == 1
+    assert len(row_queries) == 1
+    assert row_queries[0].endswith(f"LIMIT {FooPersonAC.max_results}")
+
+    listbox = get_soup(response).select_one("[role='listbox']")
+    matches = listbox.select("[role='option']")
+
+    expected_persons = [f"person{i}" for i in range(3)]
+    assert [item.get_text(strip=True) for item in matches] == expected_persons
+    assert "Showing 3 of 10 items" in listbox.get_text()
+
+
+def test_selected_items_shown_before_limited_search_results(client):
+    @register
+    class SelectedPersonAC(PersonAC):
+        max_results = 2
+
+        @classmethod
+        def get_queryset(cls):
+            return super().get_queryset().order_by("id")
+
+    matching = PersonFactory(name="Alice")
+    # even though "Bob" does not match, it is selected and is expected in the results
+    non_matching = PersonFactory(name="Bob")
+    for name in ("Alina", "Alison", "Alicia"):
+        PersonFactory(name=name)
+
+    url = reverse("autocomplete:items", kwargs={"ac_name": "SelectedPersonAC"})
+    with mock.patch.object(
+        SelectedPersonAC,
+        "get_label_for_record",
+        wraps=SelectedPersonAC.get_label_for_record,
+    ) as get_label_mock:
+        response = client.get(
+            url,
+            {
+                "field_name": "person",
+                "person": [matching.pk, non_matching.pk],
+                "multiselect": True,
+                "search": "Ali",
+            },
+        )
+        assert get_label_mock.call_count == 4
+
+    listbox = get_soup(response).select_one("[role='listbox']")
+    options = listbox.select("[role='option']")
+    actual_persons = [
+        (item.get_text(strip=True), item["aria-selected"]) for item in options
+    ]
+    expected_persons = [
+        ("Alice", "true"),
+        ("Bob", "true"),
+        ("Alina", "false"),
+        ("Alison", "false"),
+    ]
+    assert actual_persons == expected_persons
+    assert "Showing 4 of 5 items" in listbox.get_text()
