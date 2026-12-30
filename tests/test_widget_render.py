@@ -535,3 +535,18 @@ def test_input_attrs_template_merges_class_and_widget_options():
 
     input = soup.select_one("ul li input[type='text']")
     assert "aria-label" not in input.attrs
+
+
+@pytest.mark.parametrize(
+    "name", ["ID", "name", "type", "onFocus", "HX-get", "data-hx-trigger"]
+)
+@pytest.mark.parametrize("source", ["class", "options"])
+def test_input_attrs_rejects_reserved_attributes(name, source):
+    class PersonACWithInputAttrs(PersonAC4):
+        input_attrs = {name: "custom"} if source == "class" else {}
+
+    options = {"input_attrs": {name: "custom"}} if source == "options" else {}
+    widget = AutocompleteWidget(ac_class=PersonACWithInputAttrs, options=options)
+
+    with pytest.raises(ValueError, match=f"reserved attribute {name!r}"):
+        widget.get_input_attrs()

@@ -83,7 +83,23 @@ class AutocompleteWidget(Widget):
         class_input_attrs = getattr(self.ac_class, "input_attrs", {}) or {}
         option_input_attrs = self.config.get("input_attrs", {}) or {}
 
-        return {**dict(class_input_attrs), **dict(option_input_attrs)}
+        input_attrs = {**dict(class_input_attrs), **dict(option_input_attrs)}
+        for name in input_attrs:
+            normalized_name = name.lower()
+            if normalized_name in {
+                "id",
+                "name",
+                "type",
+                "onblur",
+                "onfocus",
+                "onkeydown",
+                "onkeyup",
+            } or normalized_name.startswith(("hx-", "data-hx-")):
+                raise ValueError(
+                    f"input_attrs cannot override reserved attribute {name!r}"
+                )
+
+        return input_attrs
 
     @property
     def is_multi(self):

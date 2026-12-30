@@ -172,6 +172,20 @@ class MyAC(Autocomplete):
 - In addition to widget options, you can also set the `placeholder` option on the class itself. Widget options will take precedence over the class.
 - default: ""
 
+### `input_attrs`
+
+Set `input_attrs` on the autocomplete class or in the widget's `options` to
+add attributes to the visible text input. Widget options override class values
+for matching keys. For example, use
+`options={"input_attrs": {"aria-label": "Find a team member"}}`.
+
+The widget reserves `id`, `name`, `type`, `onblur`, `onfocus`, `onkeydown`,
+`onkeyup`, and attributes beginning with `hx-` or `data-hx-`. These names
+are checked case-insensitively.
+
+Custom `class`, `style`, `width`, and `height` values may disappear after HTMX
+settles a replacement input.
+
 ### Translation strings
 
 You can customize the translation strings used in the autocomplete widget by overriding class variables on your autocomplete class,
