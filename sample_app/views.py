@@ -15,6 +15,11 @@ from autocomplete import (
 from .models import Person, Team
 
 
+def home(request):
+    team = Team.objects.order_by("pk").first()
+    return render(request, "home.html", {"team": team})
+
+
 @register
 class PersonAutocomplete(Autocomplete):
     @classmethod

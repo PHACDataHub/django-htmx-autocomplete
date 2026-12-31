@@ -22,6 +22,7 @@ from autocomplete import urls as autocomplete_urls
 from sample_app import views
 
 urlpatterns = [
+    path("", views.home, name="home"),
     path("admin/", admin.site.urls),
     path("teams/<int:team_id>/edit/", views.edit_team, name="edit_team"),
     path(
