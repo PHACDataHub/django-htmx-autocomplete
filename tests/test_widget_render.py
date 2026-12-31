@@ -1,4 +1,5 @@
 from django import forms
+from django.http import QueryDict
 from django.template import Context, Template, loader
 from django.urls import reverse
 
@@ -7,6 +8,7 @@ import pytest
 from autocomplete import Autocomplete, AutocompleteWidget, register
 
 from sample_app.models import Person, PersonFactory, Team, TeamFactory
+from sample_app.views import TeamForm
 
 from .utils_for_test import soup_from_str
 
@@ -110,6 +112,29 @@ def test_render_widget_in_form_empty():
     assert root.attrs["data-autocomplete-toggleurl"] == reverse(
         "autocomplete:toggle", args=["PersonAC4"]
     )
+
+
+@pytest.mark.parametrize(
+    "field, error_code",
+    [("team_lead", "required"), ("members", "invalid_pk_value")],
+)
+def test_render_blank_selection(field, error_code):
+    form = TeamForm(QueryDict(f"{field}="))
+    assert form.has_error(field, error_code)
+
+    soup = soup_from_str(form.as_p())
+    hidden = soup.select_one(f"#{field} input[type='hidden']")
+    assert "value" not in hidden.attrs
+
+
+def test_render_members_with_blank_and_selected_key():
+    person = PersonFactory()
+    form = TeamForm(QueryDict(f"members=&members={person.pk}"))
+    assert form.has_error("members", "invalid_pk_value")
+
+    soup = soup_from_str(form.as_p())
+    hidden = soup.select("#members input[type='hidden']")
+    assert [item["value"] for item in hidden] == [str(person.pk)]
 
 
 def test_render_widget_in_form_non_empty():

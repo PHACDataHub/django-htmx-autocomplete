@@ -82,16 +82,14 @@ class AutocompleteWidget(Widget):
 
         proper_attrs = self.build_attrs(self.attrs, attrs)
 
-        if value is None:
-            selected_options = []
-        else:
-            if self.is_multi:
+        selected_options = []
+        if value is not None:
+            keys = value if self.is_multi else [value]
+            # Skip blank keys when redisplaying a bound form after validation.
+            keys = [key for key in keys if key != ""]
+            if keys:
                 selected_options = self.ac_class.get_items_from_keys(
-                    value, None
-                )
-            else:
-                selected_options = self.ac_class.get_items_from_keys(
-                    [value], None
+                    keys, None
                 )
 
         context["ac_class"] = self.ac_class
