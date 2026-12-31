@@ -26,7 +26,11 @@ def test_input_attrs_survive_form_swap(live_server, driver):
     url = reverse("example_w_input_attrs", args=[team.pk])
     driver.get(live_server.url + url)
     wait_until_attribute(
-        driver, "#team_lead__textinput", "data-input-attrs", "sample-app", timeout=2
+        driver,
+        "#team_lead__textinput",
+        "data-input-attrs",
+        "sample-app",
+        timeout=2,
     )
     old_input = get_element(driver, "#team_lead__textinput")
 
@@ -44,7 +48,11 @@ def test_input_attrs_survive_form_swap(live_server, driver):
     wait_until_stale(driver, old_input)
 
     wait_until_attribute(
-        driver, "#team_lead__textinput", "data-input-attrs", "sample-app", timeout=2
+        driver,
+        "#team_lead__textinput",
+        "data-input-attrs",
+        "sample-app",
+        timeout=2,
     )
     wait_until_attribute(
         driver,

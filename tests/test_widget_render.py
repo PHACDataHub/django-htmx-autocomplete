@@ -546,7 +546,9 @@ def test_input_attrs_rejects_reserved_attributes(name, source):
         input_attrs = {name: "custom"} if source == "class" else {}
 
     options = {"input_attrs": {name: "custom"}} if source == "options" else {}
-    widget = AutocompleteWidget(ac_class=PersonACWithInputAttrs, options=options)
+    widget = AutocompleteWidget(
+        ac_class=PersonACWithInputAttrs, options=options
+    )
 
     with pytest.raises(ValueError, match=f"reserved attribute {name!r}"):
         widget.get_input_attrs()
