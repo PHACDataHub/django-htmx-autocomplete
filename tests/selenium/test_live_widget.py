@@ -21,6 +21,26 @@ pytestmark = [
 ]
 
 
+def test_input_attrs_on_dynamically_added_formset_row(live_server, driver):
+    TeamFactory()
+    driver.get(live_server.url + reverse("dynamic_formset_example"))
+    wait_until_attribute(
+        driver,
+        "#teams-0-team_lead__textinput",
+        "aria-label",
+        "Team lead autocomplete",
+        timeout=2,
+    )
+
+    click_button(driver, "#add-another")
+
+    new_input = "#formlist #teams-1-team_lead__textinput"
+    wait_until_selector(driver, new_input)
+    assert get_element(driver, new_input).get_dom_attribute("aria-label") == (
+        "Team lead autocomplete"
+    )
+
+
 def test_input_attrs_survive_form_swap(live_server, driver):
     team = TeamFactory()
     url = reverse("example_w_input_attrs", args=[team.pk])

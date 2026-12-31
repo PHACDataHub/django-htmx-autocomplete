@@ -5,12 +5,12 @@
     <div class="container">
 
 
-        <div class="d-none" id="form-template">
+        <template id="form-template">
             <div class="formset-item">
                 <hr class="my-5"/>
                 {{ formset.empty_form.as_p }}
             </div>
-        </div>
+        </template>
 
 
         <form method="POST">
@@ -57,10 +57,11 @@ class DynamicFormsetManager {
 
     // "private" methods:
     getTemplateContainer() {
-        const node = document.querySelector(this.templateContainerSelector);
-        if (!node) {
+        const template = document.querySelector(this.templateContainerSelector);
+        if (!template) {
             throw new Error(`No element found with selector ${this.templateContainerSelector} (templateContainerSelector)`);
         }
+        const node = template.content;
         if (node.children.length !== 1) {
             throw new Error(`The templateContainer should contain a single child node, which is the template`);
         }

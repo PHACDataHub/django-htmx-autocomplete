@@ -1143,6 +1143,18 @@ function initializeGlobalAutocompleteListeners(){
         }
     });
 
+    document.body.addEventListener('htmx:afterProcessNode', (event) => {
+        const input = event.detail.elt;
+        if(!input.matches('input.textinput')){
+            return;
+        }
+
+        const instance = PhacAutocomplete.getInstanceForElement(input);
+        if(instance?.getInput() === input){
+            instance.applyInputAttrsFromTemplate();
+        }
+    });
+
     document.body.addEventListener('htmx:afterSwap', (event) => {
         const element = event.detail.elt;
         PhacAutocomplete.syncInputAttrsWithin(element);

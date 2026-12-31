@@ -179,9 +179,14 @@ add attributes to the visible text input. Widget options override class values
 for matching keys. For example, use
 `options={"input_attrs": {"aria-label": "Find a team member"}}`.
 
-The widget reserves `id`, `name`, `type`, `onblur`, `onfocus`, `onkeydown`,
-`onkeyup`, and attributes beginning with `hx-` or `data-hx-`. These names
-are checked case-insensitively.
+The widget reserves `id`, `name`, `type`, `value`, `aria-activedescendant`,
+`aria-controls`, `aria-expanded`, `onblur`, `onfocus`, `onkeydown`, `onkeyup`,
+and attributes beginning with `hx-` or `data-hx-`. These names are checked
+case-insensitively.
+
+When JavaScript inserts a new widget outside an HTMX swap, call
+`htmx.process(container)` on the inserted element or its wrapper to apply
+its custom input attributes.
 
 Custom `class`, `style`, `width`, and `height` values may disappear after HTMX
 settles a replacement input.

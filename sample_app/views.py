@@ -217,7 +217,7 @@ def dynamic_formset_example(request):
     # qs = Team.objects.filter(pk__in=first_3_teams_ids)
     qs = Team.objects.all()
     formset_factory = modelformset_factory(
-        Team, form=SimplestPersonFormBothFields, extra=0
+        Team, form=TeamFormWithInputAttrs, extra=0
     )
 
     if request.method == "POST":

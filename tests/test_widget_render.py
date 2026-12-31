@@ -538,7 +538,19 @@ def test_input_attrs_template_merges_class_and_widget_options():
 
 
 @pytest.mark.parametrize(
-    "name", ["ID", "name", "type", "onFocus", "HX-get", "data-hx-trigger"]
+    "name",
+    [
+        "ID",
+        "name",
+        "type",
+        "VaLuE",
+        "ARIA-activedescendant",
+        "aria-controls",
+        "aria-expanded",
+        "onFocus",
+        "HX-get",
+        "data-hx-trigger",
+    ],
 )
 @pytest.mark.parametrize("source", ["class", "options"])
 def test_input_attrs_rejects_reserved_attributes(name, source):
