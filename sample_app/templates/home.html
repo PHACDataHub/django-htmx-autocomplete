@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <main class="container py-4">
+    <h1>Django HTMX Autocomplete examples</h1>
+
+    <h2>Team forms</h2>
+    {% if team %}
+      <ul>
+        <li><a href="{% url 'edit_team' team.pk %}">Basic team editor</a></li>
+        <li><a href="{% url 'edit_team_w_prefix' team.pk %}">Component prefix</a></li>
+        <li><a href="{% url 'edit_team_w_model' team.pk %}">Model autocomplete</a></li>
+        <li><a href="{% url 'example_w_custom_html' team.pk %}">Custom HTML labels</a></li>
+        <li><a href="{% url 'example_w_input_attrs' team.pk %}">Custom input attributes</a></li>
+        <li><a href="{% url 'example_w_id_search' team.pk %}">Search by ID</a></li>
+        <li><a href="{% url 'example_w_placeholder' team.pk %}">Custom placeholder</a></li>
+        <li><a href="{% url 'example_w_custom_autocomplete_attr' team.pk %}">Browser autocomplete attribute</a></li>
+        <li><a href="{% url 'example_w_disabled' team.pk %}">Disabled fields</a></li>
+      </ul>
+    {% else %}
+      <p>Create a team to open the team form examples.</p>
+    {% endif %}
+
+    <h2>Formsets</h2>
+    <ul>
+      <li><a href="{% url 'static_formset_example' %}">Static formset</a></li>
+      <li><a href="{% url 'dynamic_formset_example' %}">Dynamic formset</a></li>
+    </ul>
+  </main>
+{% endblock content %}

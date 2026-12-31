@@ -471,6 +471,27 @@ class PhacAutocomplete {
         }, 0)
     }
 
+    static syncInputAttrsWithin(element){
+        if(!element){
+            return;
+        }
+
+        const roots = [];
+        if(element.matches && element.matches('[data-autocomplete-root]')){
+            roots.push(element);
+        }
+        if(element.querySelectorAll){
+            roots.push(...element.querySelectorAll('[data-autocomplete-root]'));
+        }
+
+        for(const root of roots){
+            const instance = this.getInstanceForElement(root);
+            if(instance){
+                instance.applyInputAttrsFromTemplate();
+            }
+        }
+    }
+
     static focusInputHandler(event){
         const instance = this.getInstanceForElement(event.target);
 
@@ -947,6 +968,57 @@ class PhacAutocomplete {
         return this.getContainer().querySelectorAll(`#${this.getComponentId()}_ac_container li.chip`);
     }
 
+    getInputAttrsTemplate(){
+        return document.getElementById(`${this.getComponentId()}__input_attrs`);
+    }
+
+    applyInputAttrsFromTemplate(){
+        const template = this.getInputAttrsTemplate();
+        const input = this.getInput();
+
+        if(!template || !input){
+            return;
+        }
+
+        const raw = template.content
+            ? template.content.textContent && template.content.textContent.trim()
+            : template.textContent && template.textContent.trim();
+        if(!raw){
+            return;
+        }
+
+        let inputAttrs;
+        try {
+            inputAttrs = JSON.parse(raw);
+        } catch (error) {
+            console.warn('Unable to parse autocomplete input attrs', error);
+            return;
+        }
+
+        for(const [name, value] of Object.entries(inputAttrs)){
+            if(value === null || value === undefined || value === false){
+                continue;
+            }
+
+            if(name.toLowerCase() === 'class'){
+                const classNames = Array.isArray(value)
+                    ? value
+                    : String(value).split(/\s+/);
+                for(const className of classNames){
+                    if(className){
+                        input.classList.add(className);
+                    }
+                }
+                continue;
+            }
+
+            const attrValue = Array.isArray(value) || (typeof value === 'object' && value !== null)
+                ? JSON.stringify(value)
+                : String(value);
+            input.setAttribute(name, attrValue);
+        }
+    }
+
     clear(){
         this.getInput().value = '';
         this.getInputWrapper().innerHTML = '';
@@ -1071,9 +1143,39 @@ function initializeGlobalAutocompleteListeners(){
         }
     });
 
+    document.body.addEventListener('htmx:afterProcessNode', (event) => {
+        const input = event.detail.elt;
+        if(!input.matches('input.textinput')){
+            return;
+        }
+
+        const instance = PhacAutocomplete.getInstanceForElement(input);
+        if(instance?.getInput() === input){
+            instance.applyInputAttrsFromTemplate();
+        }
+    });
+
+    document.body.addEventListener('htmx:afterSwap', (event) => {
+        const element = event.detail.elt;
+        PhacAutocomplete.syncInputAttrsWithin(element);
+
+        // An input or its wrapper can be swapped inside an existing widget.
+        const root = element.closest('[data-autocomplete-root]');
+        if(root && root !== element){
+            const instance = PhacAutocomplete.getInstanceForElement(root);
+            const input = instance?.getInput();
+            if(input && element.contains(input)){
+                instance.applyInputAttrsFromTemplate();
+            }
+        }
+    });
+
+    setTimeout(() => {
+        //initial rendering doesn't include custom input attributes
+        //only json into <template>
+        PhacAutocomplete.syncInputAttrsWithin(document);
+    }, 0);
+
 }
 
 initializeGlobalAutocompleteListeners();
-
-
-    

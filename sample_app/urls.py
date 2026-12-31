@@ -22,6 +22,7 @@ from autocomplete import urls as autocomplete_urls
 from sample_app import views
 
 urlpatterns = [
+    path("", views.home, name="home"),
     path("admin/", admin.site.urls),
     path("teams/<int:team_id>/edit/", views.edit_team, name="edit_team"),
     path(
@@ -48,6 +49,11 @@ urlpatterns = [
         "teams/<int:team_id>/example_w_custom_html/",
         views.example_w_html,
         name="example_w_custom_html",
+    ),
+    path(
+        "teams/<int:team_id>/example_w_input_attrs/",
+        views.example_w_input_attrs,
+        name="example_w_input_attrs",
     ),
     path(
         "teams/<int:team_id>/example_w_id_search/",

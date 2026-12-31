@@ -15,6 +15,11 @@ from autocomplete import (
 from .models import Person, Team
 
 
+def home(request):
+    team = Team.objects.order_by("pk").first()
+    return render(request, "home.html", {"team": team})
+
+
 @register
 class PersonAutocomplete(Autocomplete):
     @classmethod
@@ -212,7 +217,7 @@ def dynamic_formset_example(request):
     # qs = Team.objects.filter(pk__in=first_3_teams_ids)
     qs = Team.objects.all()
     formset_factory = modelformset_factory(
-        Team, form=SimplestPersonFormBothFields, extra=0
+        Team, form=TeamFormWithInputAttrs, extra=0
     )
 
     if request.method == "POST":
@@ -340,6 +345,51 @@ class AutocompleteWithCustomAttr(ModelAutocomplete):
     model = Person
     autocomplete_attr = "email"
     search_attrs = ["name"]
+
+
+@register
+class AutocompleteWithInputAttrs(PersonAutocomplete):
+    input_attrs = {
+        "aria-label": "Team lead autocomplete",
+        "data-input-attrs": "sample-app",
+    }
+
+
+class TeamFormWithInputAttrs(forms.ModelForm):
+    class Meta:
+        model = Team
+        fields = ["team_lead", "members"]
+        widgets = {
+            "team_lead": AutocompleteWidget(
+                ac_class=AutocompleteWithInputAttrs,
+                options={
+                    "input_attrs": {
+                        "placeholder": "Select CUSTOM team member",
+                    },
+                },
+            ),
+            "members": AutocompleteWidget(
+                ac_class=PersonAutocomplete,
+                options={
+                    "multiselect": True,
+                    "input_attrs": {
+                        "placeholder": "Select CUSTOM team members",
+                    },
+                },
+            ),
+        }
+
+
+def example_w_input_attrs(request, team_id=None):
+    team = Team.objects.get(id=team_id)
+
+    form = TeamFormWithInputAttrs(instance=team, data=request.POST or None)
+
+    if request.POST and form.is_valid():
+        form.save()
+        return HttpResponseRedirect(request.path)
+
+    return render(request, "edit_team.html", {"form": form})
 
 
 def example_w_custom_autocomplete_attr(request, team_id=None):

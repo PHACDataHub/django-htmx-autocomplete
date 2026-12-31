@@ -8,8 +8,10 @@ from .selenium_util import (
     click_button,
     get_element,
     get_elements,
+    wait_until_attribute,
     wait_until_selector,
     wait_until_selector_gone,
+    wait_until_stale,
 )
 
 # tag the whole module
@@ -19,6 +21,68 @@ pytestmark = [
 ]
 
 
+def test_input_attrs_on_dynamically_added_formset_row(live_server, driver):
+    TeamFactory()
+    driver.get(live_server.url + reverse("dynamic_formset_example"))
+    wait_until_attribute(
+        driver,
+        "#teams-0-team_lead__textinput",
+        "aria-label",
+        "Team lead autocomplete",
+        timeout=2,
+    )
+
+    click_button(driver, "#add-another")
+
+    new_input = "#formlist #teams-1-team_lead__textinput"
+    wait_until_selector(driver, new_input)
+    assert get_element(driver, new_input).get_dom_attribute("aria-label") == (
+        "Team lead autocomplete"
+    )
+
+
+def test_input_attrs_survive_form_swap(live_server, driver):
+    team = TeamFactory()
+    url = reverse("example_w_input_attrs", args=[team.pk])
+    driver.get(live_server.url + url)
+    wait_until_attribute(
+        driver,
+        "#team_lead__textinput",
+        "data-input-attrs",
+        "sample-app",
+        timeout=2,
+    )
+    old_input = get_element(driver, "#team_lead__textinput")
+
+    driver.execute_script(
+        """
+        const form = arguments[0].closest('form');
+        return htmx.ajax('GET', window.location.href, {
+            target: form.parentElement,
+            select: 'form',
+            swap: 'innerHTML',
+        });
+        """,
+        old_input,
+    )
+    wait_until_stale(driver, old_input)
+
+    wait_until_attribute(
+        driver,
+        "#team_lead__textinput",
+        "data-input-attrs",
+        "sample-app",
+        timeout=2,
+    )
+    wait_until_attribute(
+        driver,
+        "#members__textinput",
+        "placeholder",
+        "Select CUSTOM team members",
+        timeout=2,
+    )
+
+
 def test_single_select_live_widget(live_server, driver):
     p1 = PersonFactory(name="Sample Leader")
     p2 = PersonFactory(name="Sample Member 2")
@@ -26,9 +90,24 @@ def test_single_select_live_widget(live_server, driver):
     t1 = TeamFactory(team_lead=p2)
     t1.members.set([p2, p3])
 
-    url = reverse("edit_team", args=[t1.pk])
+    url = reverse("example_w_input_attrs", args=[t1.pk])
 
     driver.get(live_server.url + url)
+
+    wait_until_attribute(
+        driver,
+        "input#team_lead__textinput",
+        "aria-label",
+        "Team lead autocomplete",
+        timeout=2,
+    )
+    wait_until_attribute(
+        driver,
+        "input#team_lead__textinput",
+        "data-input-attrs",
+        "sample-app",
+        timeout=2,
+    )
 
     def get_info_txt():
         info = get_element(driver, "#team_lead__info")
@@ -78,7 +157,15 @@ def test_single_select_live_widget(live_server, driver):
     assert "selected" in get_info_txt()
 
     # now check that the selected option is in the input box
+    wait_until_attribute(
+        driver,
+        "input#team_lead__textinput",
+        "aria-label",
+        "Team lead autocomplete",
+        timeout=2,
+    )
     input = get_element(driver, "input#team_lead__textinput")
+    assert input.get_attribute("data-input-attrs") == "sample-app"
     assert input.get_attribute("value") == "Sample Leader"
 
     # and that the invisible input has the correct value
@@ -182,6 +269,13 @@ def test_multi_select_live_widget(live_server, driver):
     )  # p1
 
     wait_until_selector_gone(driver, "#members__items.show")
+    wait_until_attribute(
+        driver,
+        "input#members__textinput",
+        "value",
+        "",
+        timeout=2,
+    )
 
     # now check the input is cleared
     input = get_element(driver, "input#members__textinput")
